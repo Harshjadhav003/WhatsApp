@@ -66,14 +66,6 @@ function Conversation({
               Messages are loaded from your WhatsApp backend.
             </div>
 
-            {!loadingMessages && messages.length === 0 && (
-  <div className="messages-empty-state">
-    <span className="messages-empty-icon">✉</span>
-    <strong>No messages yet</strong>
-    <p>Say hello to start the conversation.</p>
-  </div>
-)}
-
             {!loadingMessages &&
               messages.map((item) => {
                 const senderId = item.sender?._id || item.sender;
