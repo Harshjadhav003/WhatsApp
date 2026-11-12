@@ -25,3 +25,10 @@ export function getOtherParticipant(chat, currentUserId) {
       String(participant._id) !== String(currentUserId)
   );
 }
+export const sortChatsByRecent = (chats) => {
+  return [...chats].sort(
+    (a, b) =>
+      new Date(b.updatedAt).getTime() -
+      new Date(a.updatedAt).getTime()
+  );
+};
