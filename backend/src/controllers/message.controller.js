@@ -3,6 +3,9 @@ const {
     createChatMessage,
     markChatMessagesAsRead,
 } = require("../services/message.service");
+const {
+    uploadChatAttachment,
+} = require("../services/attachment.service");
 
 // Fetch messages
 const getMessages = async (req, res) => {
@@ -77,6 +80,56 @@ const sendMessage = async (req, res) => {
     }
 };
 
+const uploadAttachment = async (req, res) => {
+    try {
+        const { chatId, caption } = req.body;
+
+        if (!req.file) {
+            return res.status(400).json({
+                success: false,
+                message: "Please select a file",
+            });
+        }
+
+        const result = await uploadChatAttachment(
+            chatId,
+            req.user.userId,
+            req.file,
+            caption
+        );
+
+        if (result.status) {
+            return res.status(result.status).json({
+                success: false,
+                message: result.message,
+            });
+        }
+
+        const io = req.app.get("io");
+
+        if (io && result.recipientId) {
+            io.to(result.recipientId).emit(
+                "newMessage",
+                result.populatedMessage
+            );
+        }
+
+        return res.status(201).json({
+            success: true,
+            message: "Attachment sent successfully",
+            data: result.message,
+        });
+    } catch (error) {
+        console.error("Upload attachment error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+        });
+    }
+};
+
+
 // Mark messages as read
 const markMessagesAsRead = async (req, res) => {
     try {
@@ -136,4 +189,5 @@ module.exports = {
     getMessages,
     sendMessage,
     markMessagesAsRead,
+    uploadAttachment,
 };
