@@ -49,26 +49,62 @@ const getChatMessages = async (chatId, userId) => {
 };
 
 // Create and save a message
-const createChatMessage = async (chatId, userId, content) => {
+
+const createChatMessage = async (
+    chatId,
+    userId,
+    content,
+    attachment = null
+) => {
     const result = await getAuthorizedChat(chatId, userId);
 
     if (result.status) return result;
 
-    if (
-        typeof content !== "string" ||
-        !content.trim() ||
-        content.trim().length > 5000
-    ) {
+    const messageContent =
+        typeof content === "string" ? content.trim() : "";
+
+    if (messageContent.length > 5000) {
         return {
             status: 400,
-            message: "Content must be a non-empty string with at most 5000 characters"
+            message: "Message cannot exceed 5000 characters",
+        };
+    }
+
+    let messageType = "text";
+
+    if (attachment) {
+        const isImage = attachment.resourceType === "image";
+        const isRaw = attachment.resourceType === "raw";
+
+        if (
+            !attachment.url ||
+            !attachment.publicId ||
+            !attachment.originalName ||
+            !attachment.mimeType ||
+            !Number.isFinite(attachment.size) ||
+            attachment.size <= 0 ||
+            (!isImage && !isRaw)
+        ) {
+            return {
+                status: 400,
+                message: "Invalid attachment details",
+            };
+        }
+
+        messageType = isImage ? "image" : "file";
+    } else if (!messageContent) {
+        return {
+            status: 400,
+            message: "Message content is required",
         };
     }
 
     const message = await Message.create({
         sender: userId,
         chat: chatId,
-        content: content.trim()
+        content: messageContent,
+        messageType,
+        attachment,
     });
 
     result.chat.latestMessage = message._id;
@@ -84,9 +120,10 @@ const createChatMessage = async (chatId, userId, content) => {
     return {
         message,
         populatedMessage,
-        recipientId: recipient ? recipient.toString() : null
+        recipientId: recipient ? recipient.toString() : null,
     };
 };
+
 
 // Mark incoming messages as read
 const markChatMessagesAsRead = async (chatId, userId) => {

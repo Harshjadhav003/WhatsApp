@@ -1,31 +1,82 @@
+
 const mongoose = require("mongoose");
 
-const messageSchema = new mongoose.Schema({
-    sender:{
-     type :  mongoose.Schema.Types.ObjectId,
-     ref: "User"
-    },
-    chat:{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Chat",
-
-    },
-   content: {
-    type: String,
-    required: true,
-    trim: true
-},
-    readBy:[{
-type: mongoose.Schema.Types.ObjectId,
-ref:"User"
-
-    }],
-
-},  
+const attachmentSchema = new mongoose.Schema(
     {
-        timestamps: true
+        url: {
+            type: String,
+            required: true,
+        },
+        publicId: {
+            type: String,
+            required: true,
+        },
+        resourceType: {
+            type: String,
+            enum: ["image", "raw"],
+            required: true,
+        },
+        format: String,
+        originalName: {
+            type: String,
+            required: true,
+        },
+        mimeType: {
+            type: String,
+            required: true,
+        },
+        size: {
+            type: Number,
+            required: true,
+        },
+    },
+    { _id: false }
+);
+
+const messageSchema = new mongoose.Schema(
+    {
+        sender: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+        },
+
+        chat: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Chat",
+            required: true,
+        },
+
+        content: {
+            type: String,
+            trim: true,
+            maxlength: 5000,
+            default: "",
+        },
+
+        messageType: {
+            type: String,
+            enum: ["text", "image", "file"],
+            default: "text",
+        },
+
+        attachment: {
+            type: attachmentSchema,
+            default: null,
+        },
+
+        readBy: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "User",
+            },
+        ],
+    },
+    {
+        timestamps: true,
     }
 );
 
 const Message = mongoose.model("Message", messageSchema);
-module.exports = Message ;
+
+module.exports = Message;
