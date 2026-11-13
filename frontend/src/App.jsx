@@ -77,6 +77,9 @@ const {
   loadingMessages,
   sending,
   sendMessage,
+  uploading,
+  uploadProgress,
+  sendAttachment,
 } = useMessages({
   token,
   selectedId,
@@ -241,6 +244,9 @@ const {
         setMessage={setMessage}
         sending={sending}
         onBack={() => setSelectedId(null)}
+        uploading={uploading}
+uploadProgress={uploadProgress}
+sendAttachment={sendAttachment}
       />
 
       <NewChatModal

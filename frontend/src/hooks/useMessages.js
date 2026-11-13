@@ -16,6 +16,8 @@ function useMessages({
   const [message, setMessage] = useState("");
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
+const [uploadProgress, setUploadProgress] = useState(0);
 
   // Load messages whenever the selected chat changes
   useEffect(() => {
@@ -135,14 +137,104 @@ function useMessages({
       setMessages,
     ]
   );
+  // Upload an image or document
+const sendAttachment = useCallback(
+  async (file, caption = "") => {
+    if (!file || !selectedChat || uploading) return;
+
+    setUploading(true);
+    setUploadProgress(0);
+    setError("");
+
+    try {
+      const formData = new FormData();
+
+      formData.append("chatId", selectedChat._id);
+      formData.append("caption", caption);
+      formData.append("file", file);
+
+      const response = await api.post(
+        "/message/upload",
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+          onUploadProgress: (event) => {
+            if (event.total) {
+              const progress = Math.round(
+                (event.loaded * 100) / event.total
+              );
+
+              setUploadProgress(progress);
+            }
+          },
+        }
+      );
+
+      const savedMessage = response.data.data;
+
+      setMessages((previous) => {
+        if (
+          previous.some(
+            (item) => String(item._id) === String(savedMessage._id)
+          )
+        ) {
+          return previous;
+        }
+
+        return [...previous, savedMessage];
+      });
+
+      setChats((previous) =>
+        sortChatsByRecent(
+          previous.map((chat) =>
+            String(chat._id) === String(selectedChat._id)
+              ? {
+                  ...chat,
+                  latestMessage: {
+                    ...savedMessage,
+                    sender: {
+                      _id: currentUserId,
+                      name: "You",
+                    },
+                  },
+                  updatedAt: savedMessage.createdAt,
+                }
+              : chat
+          )
+        )
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Attachment could not be uploaded."
+      );
+    } finally {
+      setUploading(false);
+      setUploadProgress(0);
+    }
+  },
+  [
+    selectedChat,
+    uploading,
+    currentUserId,
+    setChats,
+    setError,
+    setMessages,
+  ]
+);
 
   return {
-    message,
-    setMessage,
-    loadingMessages,
-    sending,
-    sendMessage,
-  };
+  message,
+  setMessage,
+  loadingMessages,
+  sending,
+  sendMessage,
+  uploading,
+  uploadProgress,
+  sendAttachment,
+};
 }
 
 export default useMessages;
