@@ -26,6 +26,9 @@ const initializeSocket = (io) => {
         // Join the user's personal room
         socket.join(userId);
 
+        // Send the current online users to the newly connected user
+        socket.emit("onlineUsers", Array.from(onlineUsers.keys()));
+
         // Track active sockets for this user
         let userSockets = onlineUsers.get(userId);
 
@@ -37,6 +40,8 @@ const initializeSocket = (io) => {
         const wasOffline = userSockets.size === 0;
         userSockets.add(socket.id);
 
+        // Send the current online users to the newly connected user
+        socket.emit("onlineUsers", Array.from(onlineUsers.keys()));
         // Notify others when the user first comes online
         if (wasOffline) {
             socket.broadcast.emit("userOnline", { userId });

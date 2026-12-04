@@ -41,6 +41,10 @@ function useChatSocket({
         new Set([...previous, String(userId)])
       );
     });
+    
+socket.on("onlineUsers", (users) => {
+  setOnlineUsers(new Set(users.map(String)));
+});
 
     socket.on("userOffline", ({ userId }) => {
       setOnlineUsers((previous) => {
