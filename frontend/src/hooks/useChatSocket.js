@@ -1,5 +1,5 @@
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 import api from "../services/api";
 import { sortChatsByRecent } from "../utils/chatUtils";
@@ -15,6 +15,16 @@ function useChatSocket({
   setMessages,
   setOnlineUsers,
 }) {
+  // Keep the latest UI values without reconnecting the socket.
+  const selectedIdRef = useRef(selectedId);
+  const currentUserIdRef = useRef(currentUserId);
+  const loadChatsRef = useRef(loadChats);
+
+  // Update refs whenever the component renders.
+  selectedIdRef.current = selectedId;
+  currentUserIdRef.current = currentUserId;
+  loadChatsRef.current = loadChats;
+
   useEffect(() => {
     if (!token) return;
 
@@ -52,7 +62,7 @@ function useChatSocket({
         );
 
         if (!exists) {
-          loadChats();
+          loadChatsRef.current();
           return previous;
         }
 
@@ -69,7 +79,9 @@ function useChatSocket({
         );
       });
 
-      if (String(incomingChatId) === String(selectedId)) {
+      if (
+        String(incomingChatId) === String(selectedIdRef.current)
+      ) {
         setMessages((previous) => {
           const incomingId = String(incoming._id);
 
@@ -89,7 +101,7 @@ function useChatSocket({
     });
 
     socket.on("messagesRead", ({ chatId, messageIds }) => {
-      if (String(chatId) !== String(selectedId)) return;
+      if (String(chatId) !== String(selectedIdRef.current)) return;
 
       const readIds = new Set((messageIds || []).map(String));
 
@@ -98,7 +110,7 @@ function useChatSocket({
           readIds.has(String(item._id))
             ? {
                 ...item,
-                readBy: [...(item.readBy || []), currentUserId],
+                readBy: [...(item.readBy || []), currentUserIdRef.current],
               }
             : item
         )
@@ -108,15 +120,7 @@ function useChatSocket({
     return () => {
       socket.disconnect();
     };
-  }, [
-    token,
-    selectedId,
-    currentUserId,
-    loadChats,
-    setChats,
-    setMessages,
-    setOnlineUsers,
-  ]);
+  }, [token, setChats, setMessages, setOnlineUsers]);
 }
 
-export default useChatSocket;
+export default useChatSocket; ``  
