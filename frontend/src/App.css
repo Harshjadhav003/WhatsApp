@@ -1388,3 +1388,31 @@
     font-size: 11px;
   }
 }
+
+.older-messages-loader,
+.older-messages-end {
+  text-align: center;
+  padding: 10px;
+  font-size: 12px;
+  color: #8696a0;
+}
+.new-messages-indicator {
+  position: sticky;
+  bottom: 12px;
+  display: block;
+  margin: 8px auto;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 22px;
+  background: #00a884;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  z-index: 5;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.new-messages-indicator:hover {
+  background: #008f72;
+}
