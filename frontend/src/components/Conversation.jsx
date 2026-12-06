@@ -1,6 +1,8 @@
 
-import { useRef } from "react";
+import { useRef, useLayoutEffect, useState } from "react";
+
 import Avatar from "./Avatar";
+
 import {
   formatTime,
   getOtherParticipant,
@@ -13,6 +15,9 @@ function Conversation({
   onlineUsers,
   loadingChats,
   loadingMessages,
+  loadingOlder,
+  hasMore,
+  loadOlderMessages,
   messages,
   sendMessage,
   message,
@@ -24,7 +29,220 @@ function Conversation({
   onBack,
 }) {
   const fileInputRef = useRef(null);
+  const messageAreaRef = useRef(null);
 
+  // Save scroll position before loading older messages.
+  const previousScrollRef = useRef(null);
+
+  // Initial chat positioning.
+  const initialScrollPendingRef = useRef(true);
+
+  // Tracks whether the user is near the bottom.
+  const isNearBottomRef = useRef(true);
+
+  // Track selected chat.
+  const previousChatIdRef = useRef(null);
+
+  // Track previous messages.
+  const previousMessagesRef = useRef(messages);
+
+  // Count newly received messages.
+  const [newMessagesCount, setNewMessagesCount] = useState(0);
+
+  // Reset state when switching chats.
+  useLayoutEffect(() => {
+    const currentChatId = selectedChat?._id;
+
+    if (
+      String(currentChatId) !==
+      String(previousChatIdRef.current)
+    ) {
+      previousChatIdRef.current = currentChatId;
+
+      initialScrollPendingRef.current = true;
+      previousScrollRef.current = null;
+      isNearBottomRef.current = true;
+
+      previousMessagesRef.current = messages;
+
+      setNewMessagesCount(0);
+    }
+  }, [selectedChat?._id]);
+
+  // Handle initial scrolling, pagination restoration,
+  // and new incoming messages.
+  useLayoutEffect(() => {
+    const container = messageAreaRef.current;
+
+    if (!container) return;
+
+    const previousMessages = previousMessagesRef.current;
+
+    const messagesChanged =
+      previousMessages !== messages;
+
+    const previousFirstId = previousMessages[0]?._id;
+
+    const previousLastId =
+      previousMessages[previousMessages.length - 1]?._id;
+
+    const currentFirstId = messages[0]?._id;
+
+    const currentLastId =
+      messages[messages.length - 1]?._id;
+
+    // Update previous messages reference.
+    previousMessagesRef.current = messages;
+
+    // 1. Restore viewport after older messages are prepended.
+    if (previousScrollRef.current && messagesChanged) {
+      const previous = previousScrollRef.current;
+
+      if (
+        currentFirstId &&
+        currentFirstId !== previous.firstMessageId
+      ) {
+        container.scrollTop =
+          container.scrollHeight -
+          previous.scrollHeight +
+          previous.scrollTop;
+
+        previousScrollRef.current = null;
+
+        return;
+      }
+    }
+
+    // 2. Clear restoration data if loading finishes
+    // without adding older messages.
+    if (!loadingOlder && previousScrollRef.current) {
+      previousScrollRef.current = null;
+    }
+
+    // 3. Initial positioning when opening a chat.
+    if (
+      !loadingMessages &&
+      initialScrollPendingRef.current
+    ) {
+      container.scrollTop = container.scrollHeight;
+
+      initialScrollPendingRef.current = false;
+      isNearBottomRef.current = true;
+
+      return;
+    }
+
+    // 4. Detect newly appended messages.
+    const newMessagesAppended =
+      messagesChanged &&
+      previousLastId &&
+      currentLastId !== previousLastId &&
+      currentFirstId === previousFirstId;
+
+    if (!newMessagesAppended) return;
+
+    const latestMessage = messages[messages.length - 1];
+
+    const latestSenderId =
+      latestMessage?.sender?._id ||
+      latestMessage?.sender;
+
+    const isOwnMessage =
+      String(latestSenderId) === String(currentUserId);
+
+    // 5. Always show our own newly sent messages.
+    if (isOwnMessage) {
+      container.scrollTop = container.scrollHeight;
+
+      isNearBottomRef.current = true;
+
+      setNewMessagesCount(0);
+
+      return;
+    }
+
+    // 6. Automatically scroll when already near bottom.
+    if (isNearBottomRef.current) {
+      container.scrollTop = container.scrollHeight;
+
+      return;
+    }
+
+    // 7. User is reading older messages.
+    // Increment the new-message counter.
+    const appendedCount = Math.max(
+      1,
+      messages.length - previousMessages.length
+    );
+
+    setNewMessagesCount(
+      (count) => count + appendedCount
+    );
+
+  }, [
+    messages,
+    loadingMessages,
+    loadingOlder,
+    currentUserId,
+  ]);
+
+  // Scroll directly to the latest message.
+  const handleScrollToLatest = () => {
+    const container = messageAreaRef.current;
+
+    if (!container) return;
+
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior: "smooth",
+    });
+
+    isNearBottomRef.current = true;
+
+    setNewMessagesCount(0);
+  };
+
+  // Detect scrolling and load older messages.
+  const handleScroll = () => {
+    const container = messageAreaRef.current;
+
+    if (!container) return;
+
+    const distanceFromBottom =
+      container.scrollHeight -
+      container.scrollTop -
+      container.clientHeight;
+
+    isNearBottomRef.current =
+      distanceFromBottom <= 120;
+
+    // Clear counter when user reaches the bottom.
+    if (
+      isNearBottomRef.current &&
+      newMessagesCount > 0
+    ) {
+      setNewMessagesCount(0);
+    }
+
+    // Load older messages near the top.
+    if (
+      container.scrollTop <= 80 &&
+      hasMore &&
+      !loadingOlder &&
+      !loadingMessages &&
+      !previousScrollRef.current
+    ) {
+      previousScrollRef.current = {
+        scrollHeight: container.scrollHeight,
+        scrollTop: container.scrollTop,
+        firstMessageId: messages[0]?._id,
+      };
+
+      loadOlderMessages();
+    }
+  };
+
+  // Handle attachment selection.
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
 
@@ -32,16 +250,19 @@ function Conversation({
 
     if (file.size > 10 * 1024 * 1024) {
       alert("File size cannot exceed 10 MB");
+
       event.target.value = "";
+
       return;
     }
 
     sendAttachment(file);
 
-    // Allow selecting the same file again later.
+    // Allow selecting the same file again.
     event.target.value = "";
   };
 
+  // Format attachment size.
   const formatFileSize = (size) => {
     if (size < 1024 * 1024) {
       return `${(size / 1024).toFixed(1)} KB`;
@@ -54,6 +275,7 @@ function Conversation({
     <section className="conversation">
       {selectedChat ? (
         <>
+          {/* Conversation Header */}
           <header className="conversation-header">
             <button
               type="button"
@@ -77,7 +299,9 @@ function Conversation({
             />
 
             <div className="contact-info">
-              <strong>{getChatName(selectedChat)}</strong>
+              <strong>
+                {getChatName(selectedChat)}
+              </strong>
 
               <span>
                 {onlineUsers.has(
@@ -94,26 +318,53 @@ function Conversation({
             </div>
           </header>
 
-          <div className="message-area">
+          {/* Message Area */}
+          <div
+            className="message-area"
+            ref={messageAreaRef}
+            onScroll={handleScroll}
+          >
+            {/* Older Messages Loader */}
+            {loadingOlder && (
+              <div className="older-messages-loader">
+                Loading older messages...
+              </div>
+            )}
+
+            {/* End of History */}
+            {!hasMore &&
+              messages.length > 0 &&
+              !loadingMessages && (
+                <div className="older-messages-end">
+                  No older messages
+                </div>
+              )}
+
             <div className="encryption-note">
               Messages are loaded from your WhatsApp backend.
             </div>
 
+            {/* Messages */}
             {!loadingMessages &&
               messages.map((item) => {
-                const senderId = item.sender?._id || item.sender;
+                const senderId =
+                  item.sender?._id || item.sender;
 
                 const mine =
-                  String(senderId) === String(currentUserId);
+                  String(senderId) ===
+                  String(currentUserId);
 
-                const readBy = (item.readBy || []).map((user) =>
+                const readBy = (
+                  item.readBy || []
+                ).map((user) =>
                   String(user?._id || user)
                 );
 
-                const otherUserId = getOtherParticipant(
-                  selectedChat,
-                  currentUserId
-                )?._id;
+                const otherUserId =
+                  getOtherParticipant(
+                    selectedChat,
+                    currentUserId
+                  )?._id;
 
                 const isRead = readBy.includes(
                   String(otherUserId)
@@ -127,6 +378,8 @@ function Conversation({
                     key={item._id}
                   >
                     <div className="message-bubble">
+
+                      {/* Image Attachment */}
                       {item.messageType === "image" &&
                         item.attachment?.url && (
                           <a
@@ -146,6 +399,7 @@ function Conversation({
                           </a>
                         )}
 
+                      {/* Document Attachment */}
                       {item.messageType === "file" &&
                         item.attachment && (
                           <a
@@ -157,7 +411,9 @@ function Conversation({
                               item.attachment.originalName
                             }
                           >
-                            <span className="file-icon">📄</span>
+                            <span className="file-icon">
+                              📄
+                            </span>
 
                             <span className="file-details">
                               <strong>
@@ -173,8 +429,12 @@ function Conversation({
                           </a>
                         )}
 
-                      {item.content && <p>{item.content}</p>}
+                      {/* Text Content */}
+                      {item.content && (
+                        <p>{item.content}</p>
+                      )}
 
+                      {/* Message Time and Read Receipts */}
                       <span className="message-meta">
                         {formatTime(item.createdAt)}
 
@@ -183,7 +443,9 @@ function Conversation({
                             className={`ticks ${
                               isRead ? "read" : ""
                             }`}
-                            title={isRead ? "Read" : "Sent"}
+                            title={
+                              isRead ? "Read" : "Sent"
+                            }
                           >
                             {isRead ? "✓✓" : "✓"}
                           </span>
@@ -194,16 +456,36 @@ function Conversation({
                 );
               })}
 
-            {!loadingMessages && messages.length === 0 && (
-              <p className="empty-search">
-                Start the conversation 👋
-              </p>
+            {/* New Messages Indicator */}
+            {newMessagesCount > 0 && (
+              <button
+                type="button"
+                className="new-messages-indicator"
+                onClick={handleScrollToLatest}
+              >
+                ↓ {newMessagesCount} new{" "}
+                {newMessagesCount === 1
+                  ? "message"
+                  : "messages"}
+              </button>
             )}
+
+            {/* Empty Conversation */}
+            {!loadingMessages &&
+              messages.length === 0 && (
+                <p className="empty-search">
+                  Start the conversation 👋
+                </p>
+              )}
           </div>
 
+          {/* Upload Progress */}
           {uploading && (
             <div className="upload-status">
-              <span>Uploading attachment...</span>
+              <span>
+                Uploading attachment...
+              </span>
+
               <span>{uploadProgress}%</span>
 
               <progress
@@ -213,7 +495,11 @@ function Conversation({
             </div>
           )}
 
-          <form className="composer" onSubmit={sendMessage}>
+          {/* Message Composer */}
+          <form
+            className="composer"
+            onSubmit={sendMessage}
+          >
             <input
               ref={fileInputRef}
               type="file"
@@ -225,7 +511,9 @@ function Conversation({
             <button
               type="button"
               className="attachment-button"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() =>
+                fileInputRef.current?.click()
+              }
               disabled={uploading || sending}
               aria-label="Attach a file"
               title="Attach image or document"
@@ -246,7 +534,11 @@ function Conversation({
             <button
               type="submit"
               className="send-button"
-              disabled={!message.trim() || sending || uploading}
+              disabled={
+                !message.trim() ||
+                sending ||
+                uploading
+              }
               aria-label="Send message"
             >
               {sending ? "…" : "➤"}
@@ -254,6 +546,7 @@ function Conversation({
           </form>
         </>
       ) : (
+        /* Empty Conversation Screen */
         <div className="empty-conversation">
           {loadingChats ? (
             <div className="empty-state">
@@ -262,13 +555,20 @@ function Conversation({
               </div>
 
               <h2>Loading your chats</h2>
-              <p>Getting your conversations ready...</p>
+
+              <p>
+                Getting your conversations ready...
+              </p>
             </div>
           ) : (
             <div className="empty-state">
-              <div className="empty-state-icon">☏</div>
+              <div className="empty-state-icon">
+                ☏
+              </div>
 
-              <h2>Keep your conversations close</h2>
+              <h2>
+                Keep your conversations close
+              </h2>
 
               <p>
                 Select a chat from the sidebar or start a new
