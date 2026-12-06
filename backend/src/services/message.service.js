@@ -36,16 +36,55 @@ const getAuthorizedChat = async (chatId, userId) => {
 };
 
 // Fetch messages
-const getChatMessages = async (chatId, userId) => {
+// Fetch messages using cursor-based pagination
+const getChatMessages = async (
+    chatId,
+    userId,
+    before = null,
+    limit = 30
+) => {
     const result = await getAuthorizedChat(chatId, userId);
 
     if (result.status) return result;
 
-    const messages = await Message.find({ chat: chatId })
-        .sort({ createdAt: 1 })
+    const query = { chat: chatId };
+
+    // Fetch messages older than the cursor
+    if (before) {
+        query.$or = [
+            { createdAt: { $lt: before.createdAt } },
+            {
+                createdAt: before.createdAt,
+                _id: { $lt: before.id }
+            }
+        ];
+    }
+
+    const messages = await Message.find(query)
+        .sort({ createdAt: -1, _id: -1 })
+        .limit(limit + 1)
         .populate("sender", "name email");
 
-    return { messages };
+    const hasMore = messages.length > limit;
+
+    if (hasMore) {
+        messages.pop();
+    }
+
+    messages.reverse();
+
+    const nextCursor = messages.length > 0
+        ? {
+            createdAt: messages[0].createdAt,
+            id: messages[0]._id
+        }
+        : null;
+
+    return {
+        messages,
+        hasMore,
+        nextCursor
+    };
 };
 
 // Create and save a message
