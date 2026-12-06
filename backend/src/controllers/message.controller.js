@@ -8,11 +8,49 @@ const {
 } = require("../services/attachment.service");
 
 // Fetch messages
+
+// Fetch messages with cursor-based pagination
 const getMessages = async (req, res) => {
     try {
+        const { beforeCreatedAt, beforeId } = req.query;
+
+        let before = null;
+
+        // Both cursor values must be provided together
+        if (beforeCreatedAt || beforeId) {
+            if (!beforeCreatedAt || !beforeId) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Both cursor parameters are required",
+                });
+            }
+
+            const cursorDate = new Date(beforeCreatedAt);
+
+            const isValidDate =
+                !Number.isNaN(cursorDate.getTime());
+
+            const isValidId =
+                /^[0-9a-fA-F]{24}$/.test(beforeId);
+
+            if (!isValidDate || !isValidId) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid pagination cursor",
+                });
+            }
+
+            before = {
+                createdAt: cursorDate,
+                id: beforeId,
+            };
+        }
+
         const result = await getChatMessages(
             req.params.chatId,
-            req.user.userId
+            req.user.userId,
+            before,
+            30
         );
 
         if (result.status) {
@@ -26,6 +64,8 @@ const getMessages = async (req, res) => {
             success: true,
             message: "Messages fetched successfully",
             messages: result.messages,
+            hasMore: result.hasMore,
+            nextCursor: result.nextCursor,
         });
     } catch (error) {
         console.error("Get messages error:", error.message);
@@ -36,6 +76,7 @@ const getMessages = async (req, res) => {
         });
     }
 };
+
 
 // Send message
 const sendMessage = async (req, res) => {
