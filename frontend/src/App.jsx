@@ -44,7 +44,7 @@ function ChatApp() {
     loadingProfile,
   } = useCurrentUser(token);
 
-  // Message state (setMessages is also used by Socket.IO and useChats)
+  // Message state
   const [messages, setMessages] = useState([]);
 
   // Online users
@@ -71,25 +71,29 @@ function ChatApp() {
   );
 
   // Message management
-const {
-  message,
-  setMessage,
-  loadingMessages,
-  sending,
-  sendMessage,
-  uploading,
-  uploadProgress,
-  sendAttachment,
-} = useMessages({
-  token,
-  selectedId,
-  selectedChat,
-  currentUserId,
-  messages,
-  setMessages,
-  setChats,
-  setError,
-});
+  const {
+    message,
+    setMessage,
+    loadingMessages,
+    loadingOlder,
+    hasMore,
+    loadOlderMessages,
+    sending,
+    sendMessage,
+    uploading,
+    uploadProgress,
+    sendAttachment,
+  } = useMessages({
+    token,
+    selectedId,
+    selectedChat,
+    currentUserId,
+    messages,
+    setMessages,
+    setChats,
+    setError,
+  });
+
   // New chat modal
   const [showNewChat, setShowNewChat] = useState(false);
   const [userSearch, setUserSearch] = useState("");
@@ -245,8 +249,11 @@ const {
         sending={sending}
         onBack={() => setSelectedId(null)}
         uploading={uploading}
-uploadProgress={uploadProgress}
-sendAttachment={sendAttachment}
+        uploadProgress={uploadProgress}
+        sendAttachment={sendAttachment}
+        loadingOlder={loadingOlder}
+        hasMore={hasMore}
+        loadOlderMessages={loadOlderMessages}
       />
 
       <NewChatModal
