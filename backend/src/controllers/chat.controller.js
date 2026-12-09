@@ -2,6 +2,7 @@
     getUserChats,
     searchRegisteredUsers,
     createDirectChat,
+    deleteChatForUser,
 } = require("../services/chat.service");
 // Get All Chats
 const getChats = async (req, res) => {
@@ -84,9 +85,32 @@ const createChat = async (req, res) => {
     }
 };
 
+// delete chat for user
+const deleteChat = async (req, res) => {
+    try {
+        const result = await deleteChatForUser(
+            req.params.chatId,
+            req.user.userId
+        );
+
+        return res.status(result.status).json({
+            success: result.status === 200,
+            message: result.message,
+        });
+    } catch (error) {
+        console.error("Delete chat error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+        });
+    }
+};
+
 
 module.exports = {
     getChats,
     createChat,
+    deleteChat,
     searchUsers
 };
