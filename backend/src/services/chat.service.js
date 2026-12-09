@@ -5,6 +5,7 @@ const Chat = require("../models/chat.model");
 const getUserChats = async (userId) => {
     return await Chat.find({
         participants: userId,
+        deletedFor: { $ne: userId },
     })
         .populate("participants", "name email")
         .populate({
@@ -135,9 +136,40 @@ const createDirectChat = async (currentUserId, targetUserId) => {
         throw error;
     }
 };
+const deleteChatForUser = async (chatId, userId) => {
+    if (!/^[0-9a-fA-F]{24}$/.test(chatId)) {
+        return {
+            status: 400,
+            message: "Invalid chat ID",
+        };
+    }
 
+    const chat = await Chat.findOneAndUpdate(
+        {
+            _id: chatId,
+            participants: userId,
+        },
+        {
+            $addToSet: { deletedFor: userId },
+        },
+        { new: true }
+    );
+
+    if (!chat) {
+        return {
+            status: 404,
+            message: "Chat not found",
+        };
+    }
+
+    return {
+        status: 200,
+        message: "Chat deleted successfully",
+    };
+};
 module.exports = {
     getUserChats,
     searchRegisteredUsers,
     createDirectChat,
+    deleteChatForUser,
 };
