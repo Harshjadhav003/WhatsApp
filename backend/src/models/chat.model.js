@@ -8,6 +8,12 @@ const chatSchema = new mongoose.Schema(
         ref: "User",
       },
     ],
+    deletedFor: [
+  {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+  },
+],
     isGroupChat: {
       type: Boolean,
       default: false,
