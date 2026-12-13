@@ -1,4 +1,3 @@
-
 import { useCallback, useState } from "react";
 
 import NewChatModal from "./components/NewChatModal";
@@ -83,6 +82,8 @@ function ChatApp() {
     uploading,
     uploadProgress,
     sendAttachment,
+    deleteMessageForMe,
+    deleteMessageForEveryone,
   } = useMessages({
     token,
     selectedId,
@@ -113,6 +114,38 @@ function ChatApp() {
     },
     [currentUserId]
   );
+
+  // Delete chat for current user
+  const handleDeleteChat = async (chatId) => {
+    try {
+      const response = await api.delete(`/chat/${chatId}`);
+
+      if (!response.data.success) {
+        throw new Error(
+          response.data.message || "Could not delete chat."
+        );
+      }
+
+      setChats((previousChats) =>
+        previousChats.filter(
+          (chat) => String(chat._id) !== String(chatId)
+        )
+      );
+
+      if (String(selectedId) === String(chatId)) {
+        setSelectedId(null);
+        setMessages([]);
+      }
+
+      setError("");
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not delete chat."
+      );
+    }
+  };
 
   // Search registered users
   const searchRegisteredUsers = useCallback(async (query) => {
@@ -233,6 +266,7 @@ function ChatApp() {
         currentUser={currentUser}
         loadingProfile={loadingProfile}
         setCurrentUser={setCurrentUser}
+        onDeleteChat={handleDeleteChat}
       />
 
       <Conversation
@@ -254,6 +288,8 @@ function ChatApp() {
         loadingOlder={loadingOlder}
         hasMore={hasMore}
         loadOlderMessages={loadOlderMessages}
+        deleteMessageForMe={deleteMessageForMe}
+        deleteMessageForEveryone={deleteMessageForEveryone}
       />
 
       <NewChatModal
@@ -272,4 +308,4 @@ function ChatApp() {
   );
 }
 
-export default App;
+export default ChatApp;
