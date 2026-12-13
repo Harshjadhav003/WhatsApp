@@ -14,9 +14,12 @@ The project focuses on understanding **WHY a feature is needed, HOW it works int
 - JSON Web Token (JWT)
 - Socket.IO
 - Cloudinary
+- Multer
 - dotenv
 - cookie-parser
 - CORS
+- AWS EC2
+- Nginx
 
 ## Implemented Features
 
@@ -36,6 +39,7 @@ The project focuses on understanding **WHY a feature is needed, HOW it works int
 - Restrict chat and message access to authorized participants
 - Support text and attachment messages
 - Populate sender information when retrieving messages
+- Delete chats for the current user
 
 ### 3. Real-Time Communication
 
@@ -47,6 +51,7 @@ The project focuses on understanding **WHY a feature is needed, HOW it works int
 - `userOnline` and `userOffline` presence events
 - Support for multiple socket connections per user
 - Synchronization of online presence across connected clients
+- Real-time message deletion synchronization using `messageDeleted`
 
 ### 4. File and Media Sharing
 
@@ -57,6 +62,7 @@ The project focuses on understanding **WHY a feature is needed, HOW it works int
 - File size validation (10 MB limit)
 - Upload progress feedback on the frontend
 - Attachment metadata stored with messages
+- Cloudinary asset cleanup when messages are deleted for everyone
 
 ### 5. Message Pagination
 
@@ -68,7 +74,18 @@ The project focuses on understanding **WHY a feature is needed, HOW it works int
 - Preserve scroll position while loading older messages
 - Compound MongoDB index for efficient message retrieval
 
-### 6. Chat User Experience
+### 6. Message Deletion
+
+- Delete messages for the current user
+- Delete messages for everyone (sender-only authorization)
+- Soft deletion using `deletedFor` and `isDeletedForEveryone` metadata
+- Preserve message records instead of physically removing them
+- Display a deleted-message placeholder
+- Hide original text and attachment content after global deletion
+- Synchronize deletion events between chat participants
+- Best-effort Cloudinary cleanup for globally deleted attachments
+
+### 7. Chat User Experience
 
 - Automatically scroll to the latest message when appropriate
 - Preserve reading position when older messages are loaded
@@ -121,7 +138,7 @@ whatsapp/
 ### Installation
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/Harshjadhav003/WhatsApp.git
 cd whatsapp/backend
 npm install
 ```
@@ -158,6 +175,26 @@ npm start
 
 The backend runs on the configured port (default: `5000`).
 
+## Deployment Status
+
+### Backend — AWS EC2
+
+The backend has been deployed to an AWS EC2 instance.
+
+Infrastructure and deployment work includes:
+
+- AWS EC2 instance setup
+- Amazon Linux server configuration
+- Backend deployment
+- Nginx reverse proxy configuration
+- HTTP request forwarding to the Express server
+- Environment configuration on the server
+- Backend health-check testing
+
+### Frontend — In Progress
+
+Frontend deployment and complete application integration with the deployed backend are still in progress.
+
 ## Testing
 
 Use Thunder Client or Postman to test:
@@ -165,13 +202,16 @@ Use Thunder Client or Postman to test:
 - User registration and login
 - Protected API endpoints
 - Chat creation and retrieval
+- Chat deletion
 - Message sending and retrieval
 - Cursor-based message pagination
 - Image and PDF uploads
 - File validation and size limits
+- Delete message for me
+- Delete message for everyone
 - Read receipts
 
-Use two authenticated accounts or browser sessions to test real-time messaging, online presence, and read-receipt synchronization.
+Use two authenticated accounts or browser sessions to test real-time messaging, online presence, read-receipt synchronization, and message deletion synchronization.
 
 ## Roadmap
 
@@ -184,7 +224,8 @@ Potential future improvements:
 - Rate limiting and structured logging
 - Automated unit and integration tests
 - Docker and Docker Compose improvements
-- AWS deployment
+- Frontend deployment on AWS
+- Complete production deployment
 - Production monitoring and error tracking
 
 ## Learning Goals
@@ -200,7 +241,9 @@ Key learning areas:
 - File upload architecture and cloud storage
 - Cursor-based pagination
 - Efficient database queries
+- Soft deletion and data consistency
 - Error handling and validation
+- Cloud infrastructure and deployment
 - Scalable backend design
 
 ## Author
