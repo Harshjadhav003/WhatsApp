@@ -1,4 +1,3 @@
-
 import { useRef, useLayoutEffect, useState } from "react";
 
 import Avatar from "./Avatar";
@@ -26,6 +25,8 @@ function Conversation({
   uploading,
   uploadProgress,
   sendAttachment,
+  deleteMessageForMe,
+  deleteMessageForEveryone,
   onBack,
 }) {
   const fileInputRef = useRef(null);
@@ -49,6 +50,9 @@ function Conversation({
   // Count newly received messages.
   const [newMessagesCount, setNewMessagesCount] = useState(0);
 
+  // Track the currently opened message menu.
+  const [activeMessageMenu, setActiveMessageMenu] = useState(null);
+
   // Reset state when switching chats.
   useLayoutEffect(() => {
     const currentChatId = selectedChat?._id;
@@ -66,6 +70,7 @@ function Conversation({
       previousMessagesRef.current = messages;
 
       setNewMessagesCount(0);
+      setActiveMessageMenu(null);
     }
   }, [selectedChat?._id]);
 
@@ -178,7 +183,6 @@ function Conversation({
     setNewMessagesCount(
       (count) => count + appendedCount
     );
-
   }, [
     messages,
     loadingMessages,
@@ -240,6 +244,49 @@ function Conversation({
 
       loadOlderMessages();
     }
+  };
+
+  // Delete a message only for the current user.
+  const handleDeleteForMe = async (messageId) => {
+    const confirmed = window.confirm(
+      "Delete this message for you?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await deleteMessageForMe(messageId);
+    } catch {
+      // The hook handles and displays the API error.
+    } finally {
+      setActiveMessageMenu(null);
+    }
+  };
+
+  // Delete a message for both participants.
+  const handleDeleteForEveryone = async (messageId) => {
+    const confirmed = window.confirm(
+      "Delete this message for everyone? This action cannot be undone."
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await deleteMessageForEveryone(messageId);
+    } catch {
+      // The hook handles and displays the API error.
+    } finally {
+      setActiveMessageMenu(null);
+    }
+  };
+
+  // Toggle message action menu.
+  const toggleMessageMenu = (messageId) => {
+    setActiveMessageMenu((previous) =>
+      String(previous) === String(messageId)
+        ? null
+        : messageId
+    );
   };
 
   // Handle attachment selection.
@@ -354,6 +401,9 @@ function Conversation({
                   String(senderId) ===
                   String(currentUserId);
 
+                const isDeleted =
+                  item.isDeletedForEveryone === true;
+
                 const readBy = (
                   item.readBy || []
                 ).map((user) =>
@@ -377,68 +427,122 @@ function Conversation({
                     }`}
                     key={item._id}
                   >
-                    <div className="message-bubble">
+                    <div
+                      className={`message-bubble ${
+                        isDeleted ? "deleted-message-bubble" : ""
+                      }`}
+                    >
+                      {/* Deleted Message Placeholder */}
+                      {isDeleted ? (
+                        <p className="deleted-message-text">
+                          This message was deleted
+                        </p>
+                      ) : (
+                        <>
+                          {/* Image Attachment */}
+                          {item.messageType === "image" &&
+                            item.attachment?.url && (
+                              <a
+                                href={item.attachment.url}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                <img
+                                  src={item.attachment.url}
+                                  alt={
+                                    item.attachment.originalName ||
+                                    "Shared image"
+                                  }
+                                  className="message-image"
+                                  loading="lazy"
+                                />
+                              </a>
+                            )}
 
-                      {/* Image Attachment */}
-                      {item.messageType === "image" &&
-                        item.attachment?.url && (
-                          <a
-                            href={item.attachment.url}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <img
-                              src={item.attachment.url}
-                              alt={
-                                item.attachment.originalName ||
-                                "Shared image"
-                              }
-                              className="message-image"
-                              loading="lazy"
-                            />
-                          </a>
-                        )}
+                          {/* Document Attachment */}
+                          {item.messageType === "file" &&
+                            item.attachment && (
+                              <a
+                                href={item.attachment.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="message-file"
+                                download={
+                                  item.attachment.originalName
+                                }
+                              >
+                                <span className="file-icon">
+                                  📄
+                                </span>
 
-                      {/* Document Attachment */}
-                      {item.messageType === "file" &&
-                        item.attachment && (
-                          <a
-                            href={item.attachment.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="message-file"
-                            download={
-                              item.attachment.originalName
-                            }
-                          >
-                            <span className="file-icon">
-                              📄
-                            </span>
+                                <span className="file-details">
+                                  <strong>
+                                    {item.attachment.originalName}
+                                  </strong>
 
-                            <span className="file-details">
-                              <strong>
-                                {item.attachment.originalName}
-                              </strong>
+                                  <small>
+                                    {formatFileSize(
+                                      item.attachment.size
+                                    )}
+                                  </small>
+                                </span>
+                              </a>
+                            )}
 
-                              <small>
-                                {formatFileSize(
-                                  item.attachment.size
-                                )}
-                              </small>
-                            </span>
-                          </a>
-                        )}
-
-                      {/* Text Content */}
-                      {item.content && (
-                        <p>{item.content}</p>
+                          {/* Text Content */}
+                          {item.content && (
+                            <p>{item.content}</p>
+                          )}
+                        </>
                       )}
+
+                      {/* Message Actions */}
+                      {/* Message Actions */}
+{!isDeleted && (
+  <div className="message-actions">
+    <button
+      type="button"
+      className="message-menu-button"
+      onClick={() => toggleMessageMenu(item._id)}
+      aria-label="Message options"
+      aria-expanded={
+        String(activeMessageMenu) === String(item._id)
+      }
+      title="Message options"
+    >
+      ⋮
+    </button>
+
+    {String(activeMessageMenu) === String(item._id) && (
+      <div className="message-action-menu">
+        <button
+          type="button"
+          onClick={() => handleDeleteForMe(item._id)}
+        >
+          Delete for me
+        </button>
+
+        {mine && (
+          <button
+            type="button"
+            className="delete-everyone-option"
+            onClick={() =>
+              handleDeleteForEveryone(item._id)
+            }
+          >
+            Delete for everyone
+          </button>
+        )}
+      </div>
+    )}
+  </div>
+)}
 
                       {/* Message Time and Read Receipts */}
                       <span className="message-meta">
                         {formatTime(item.createdAt)}
 
-                        {mine && (
+                        {mine && !isDeleted && (
                           <span
                             className={`ticks ${
                               isRead ? "read" : ""
