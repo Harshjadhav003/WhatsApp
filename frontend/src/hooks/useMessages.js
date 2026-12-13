@@ -319,6 +319,59 @@ function useMessages({
     ]
   );
 
+  // Delete a message only for the current user
+  const deleteMessageForMe = useCallback(
+    async (messageId) => {
+      try {
+        await api.delete(`/message/${messageId}`);
+
+        setMessages((previous) =>
+          previous.filter(
+            (item) => String(item._id) !== String(messageId)
+          )
+        );
+      } catch (err) {
+        setError(
+          err.response?.data?.message ||
+            "Could not delete this message."
+        );
+        throw err;
+      }
+    },
+    [setMessages, setError]
+  );
+
+  // Delete a message for everyone
+  const deleteMessageForEveryone = useCallback(
+    async (messageId) => {
+      try {
+        await api.delete(`/message/${messageId}/everyone`);
+
+        setMessages((previous) =>
+          previous.map((item) =>
+            String(item._id) === String(messageId)
+              ? {
+                  ...item,
+                  content: "",
+                  messageType: "text",
+                  attachment: null,
+                  isDeletedForEveryone: true,
+                  deletedAt: new Date().toISOString(),
+                }
+              : item
+          )
+        );
+      } catch (err) {
+        setError(
+          err.response?.data?.message ||
+            "Could not delete this message for everyone."
+        );
+        throw err;
+      }
+    },
+    [setMessages, setError]
+  );
+
   return {
     message,
     setMessage,
@@ -334,6 +387,9 @@ function useMessages({
     uploading,
     uploadProgress,
     sendAttachment,
+
+    deleteMessageForMe,
+    deleteMessageForEveryone,
   };
 }
 
