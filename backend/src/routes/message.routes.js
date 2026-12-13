@@ -10,6 +10,8 @@ const {
     sendMessage,
     uploadAttachment,
     markMessagesAsRead,
+    deleteForMe,
+    deleteForEveryone,
 } = require("../controllers/message.controller");
 
 const router = express.Router();
@@ -41,6 +43,15 @@ router.get("/:chatId", authMiddleware, getMessages);
 router.post("/sendMessage", authMiddleware, sendMessage);
 
 router.patch("/:chatId/read", authMiddleware, markMessagesAsRead);
+
+// Delete message
+router.delete("/:messageId", authMiddleware, deleteForMe);
+
+router.delete(
+    "/:messageId/everyone",
+    authMiddleware,
+    deleteForEveryone
+);
 
 // Attachment upload route
 router.post(
