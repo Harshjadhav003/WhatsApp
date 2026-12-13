@@ -1416,3 +1416,362 @@
 .new-messages-indicator:hover {
   background: #008f72;
 }
+
+
+/* =========================================
+   CHAT DELETE MENU — WhatsApp Style
+========================================= */
+
+.chat-item-wrapper {
+  position: relative;
+  width: 100%;
+  border-bottom: 1px solid #202a30;
+}
+
+.chat-item-wrapper .chat-item {
+  border-bottom: none;
+  padding-right: 54px;
+  min-height: 76px;
+  box-sizing: border-box;
+}
+
+/* Three-dot menu position */
+.chat-menu-container {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  z-index: 20;
+  transform: translateY(-50%);
+}
+
+.chat-menu-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #aebac1;
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+/* Show menu button on hover or when menu is open */
+.chat-item-wrapper:hover .chat-menu-button,
+.chat-menu-button:focus-visible,
+.chat-menu-container:has(.chat-context-menu) .chat-menu-button {
+  opacity: 1;
+}
+
+.chat-menu-button:hover {
+  background: #2a3942;
+  color: #e9edef;
+}
+
+.chat-menu-button:focus-visible {
+  outline: 2px solid #00a884;
+  outline-offset: 2px;
+}
+
+/* Dropdown menu */
+.chat-context-menu {
+  position: absolute;
+  top: 38px;
+  right: 0;
+  z-index: 100;
+  width: 180px;
+  padding: 6px 0;
+  border: 1px solid #34444d;
+  border-radius: 10px;
+  background: #233139;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  animation: chat-menu-enter 140ms ease-out;
+}
+
+.delete-chat-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 15px;
+  border: none;
+  background: transparent;
+  color: #f15c6d;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.delete-chat-option:hover {
+  background: rgba(241, 92, 109, 0.12);
+}
+
+.delete-chat-option:focus-visible {
+  outline: 2px solid #f15c6d;
+  outline-offset: -2px;
+}
+
+/* Delete confirmation overlay */
+.delete-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: delete-overlay-enter 160ms ease-out;
+}
+
+/* Confirmation dialog */
+.delete-confirm-modal {
+  width: 100%;
+  max-width: 380px;
+  padding: 24px;
+  border: 1px solid #34444d;
+  border-radius: 16px;
+  background: #202c33;
+  color: #e9edef;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: delete-modal-enter 180ms ease-out;
+}
+
+.delete-confirm-modal h2 {
+  margin: 0 0 12px;
+  color: #e9edef;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.delete-confirm-modal p {
+  margin: 0;
+  color: #aebac1;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* Confirmation action buttons */
+.delete-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.delete-cancel-button,
+.delete-confirm-button {
+  min-width: 82px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    transform 150ms ease,
+    opacity 150ms ease;
+}
+
+.delete-cancel-button {
+  background: #34444d;
+  color: #e9edef;
+}
+
+.delete-cancel-button:hover {
+  background: #40535e;
+}
+
+.delete-confirm-button {
+  background: #d9304f;
+  color: #ffffff;
+}
+
+.delete-confirm-button:hover:not(:disabled) {
+  background: #bd2440;
+  transform: translateY(-1px);
+}
+
+.delete-confirm-button:disabled,
+.delete-cancel-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.delete-cancel-button:focus-visible,
+.delete-confirm-button:focus-visible {
+  outline: 2px solid #00a884;
+  outline-offset: 2px;
+}
+
+/* Animations */
+@keyframes chat-menu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes delete-overlay-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes delete-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Mobile support */
+@media (max-width: 680px) {
+  .chat-menu-button {
+    opacity: 1;
+  }
+
+  .chat-menu-container {
+    right: 8px;
+  }
+
+  .delete-confirm-modal {
+    max-width: 340px;
+    padding: 22px 18px;
+  }
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .chat-menu-button,
+  .delete-chat-option,
+  .delete-cancel-button,
+  .delete-confirm-button {
+    transition: none;
+  }
+
+  .chat-context-menu,
+  .delete-confirm-overlay,
+  .delete-confirm-modal {
+    animation: none;
+  }
+}
+
+/* Message action menu */
+.message-bubble {
+  position: relative;
+}
+
+.message-actions {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  z-index: 5;
+}
+
+.message-menu-button {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.message-bubble:hover .message-menu-button,
+.message-menu-button:focus-visible {
+  opacity: 1;
+}
+
+.message-action-menu {
+  position: absolute;
+  top: 28px;
+  right: 0;
+  min-width: 180px;
+  padding: 5px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+}
+
+.message-action-menu button {
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #222222;
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.message-action-menu button:hover {
+  background: #f1f3f5;
+}
+
+.message-action-menu .delete-everyone-option {
+  color: #dc2626;
+}
+
+.deleted-message-text {
+  color: #777777;
+  font-style: italic;
+  font-size: 13px;
+  margin: 0;
+}
+
+.deleted-message-bubble {
+  opacity: 0.85;
+}
+
+@media (hover: none) {
+  .message-menu-button {
+    opacity: 1;
+  }
+}
+
+.deleted-message-text {
+  font-style: italic;
+  color: #8696a0;
+  opacity: 0.9;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
