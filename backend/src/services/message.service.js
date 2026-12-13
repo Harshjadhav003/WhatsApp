@@ -9,8 +9,47 @@ const isValidChatId = (chatId) => {
     );
 };
 
+
 // Get chat and verify user participation
 const getAuthorizedChat = async (chatId, userId) => {
+    if (!isValidChatId(chatId)) {
+        return { status: 400, message: "Invalid chat ID" };
+    }
+
+    const chat = await Chat.findById(chatId);
+
+    if (!chat) {
+        return { status: 404, message: "Chat not found" };
+    }
+
+    const isParticipant = chat.participants.some(
+        participant => participant.toString() === userId
+    );
+
+    if (!isParticipant) {
+        return {
+            status: 403,
+            message: "You are not a participant of this chat"
+        };
+    }
+
+    // Prevent access to a chat deleted by the current user
+    const isDeletedForUser = (chat.deletedFor || []).some(
+        deletedUserId => deletedUserId.toString() === userId
+    );
+
+    if (isDeletedForUser) {
+        return {
+            status: 404,
+            message: "Chat not found"
+        };
+    }
+
+    return { chat };
+};
+
+
+const getChatForSending = async (chatId, userId) => {
     if (!isValidChatId(chatId)) {
         return { status: 400, message: "Invalid chat ID" };
     }
@@ -35,8 +74,10 @@ const getAuthorizedChat = async (chatId, userId) => {
     return { chat };
 };
 
-// Fetch messages
+
+
 // Fetch messages using cursor-based pagination
+
 const getChatMessages = async (
     chatId,
     userId,
@@ -47,7 +88,10 @@ const getChatMessages = async (
 
     if (result.status) return result;
 
-    const query = { chat: chatId };
+    const query = {
+        chat: chatId,
+        deletedFor: { $ne: userId },
+    };
 
     // Fetch messages older than the cursor
     if (before) {
@@ -55,8 +99,8 @@ const getChatMessages = async (
             { createdAt: { $lt: before.createdAt } },
             {
                 createdAt: before.createdAt,
-                _id: { $lt: before.id }
-            }
+                _id: { $lt: before.id },
+            },
         ];
     }
 
@@ -76,26 +120,26 @@ const getChatMessages = async (
     const nextCursor = messages.length > 0
         ? {
             createdAt: messages[0].createdAt,
-            id: messages[0]._id
+            id: messages[0]._id,
         }
         : null;
 
     return {
         messages,
         hasMore,
-        nextCursor
+        nextCursor,
     };
 };
 
-// Create and save a message
 
+// Create and save a message
 const createChatMessage = async (
     chatId,
     userId,
     content,
     attachment = null
 ) => {
-    const result = await getAuthorizedChat(chatId, userId);
+   const result = await getChatForSending(chatId, userId);
 
     if (result.status) return result;
 
@@ -146,15 +190,25 @@ const createChatMessage = async (
         attachment,
     });
 
+    // Find the recipient
+    const recipient = result.chat.participants.find(
+        participant => participant.toString() !== userId
+    );
+
+    // Update latest message and restore recipient's chat visibility
     result.chat.latestMessage = message._id;
+
+    if (recipient) {
+        result.chat.deletedFor = result.chat.deletedFor.filter(
+            deletedUserId =>
+                deletedUserId.toString() !== recipient.toString()
+        );
+    }
+
     await result.chat.save();
 
     const populatedMessage = await Message.findById(message._id)
         .populate("sender", "name email");
-
-    const recipient = result.chat.participants.find(
-        participant => participant.toString() !== userId
-    );
 
     return {
         message,
@@ -162,7 +216,6 @@ const createChatMessage = async (
         recipientId: recipient ? recipient.toString() : null,
     };
 };
-
 
 // Mark incoming messages as read
 const markChatMessagesAsRead = async (chatId, userId) => {
@@ -197,8 +250,126 @@ const markChatMessagesAsRead = async (chatId, userId) => {
     };
 };
 
+
+// Delete a message only for the current user
+const deleteMessageForUser = async (messageId, userId) => {
+    if (
+        typeof messageId !== "string" ||
+        !/^[0-9a-fA-F]{24}$/.test(messageId)
+    ) {
+        return {
+            status: 400,
+            message: "Invalid message ID",
+        };
+    }
+
+    const message = await Message.findById(messageId);
+
+    if (!message) {
+        return {
+            status: 404,
+            message: "Message not found",
+        };
+    }
+
+    const chatResult = await getChatForSending(
+        message.chat.toString(),
+        userId
+    );
+
+    if (chatResult.status) return chatResult;
+
+    if (message.isDeletedForEveryone) {
+        return {
+            status: 400,
+            message: "Message has already been deleted for everyone",
+        };
+    }
+
+    await Message.updateOne(
+        { _id: messageId },
+        { $addToSet: { deletedFor: userId } }
+    );
+
+    return {
+        messageId,
+        chatId: message.chat.toString(),
+    };
+};
+
+
+// Delete a message for everyone
+const deleteMessageForEveryone = async (messageId, userId) => {
+    if (
+        typeof messageId !== "string" ||
+        !/^[0-9a-fA-F]{24}$/.test(messageId)
+    ) {
+        return {
+            status: 400,
+            message: "Invalid message ID",
+        };
+    }
+
+    const message = await Message.findById(messageId);
+
+    if (!message) {
+        return {
+            status: 404,
+            message: "Message not found",
+        };
+    }
+
+    const chatResult = await getChatForSending(
+        message.chat.toString(),
+        userId
+    );
+
+    if (chatResult.status) return chatResult;
+
+    if (message.sender.toString() !== userId) {
+        return {
+            status: 403,
+            message: "Only the sender can delete this message for everyone",
+        };
+    }
+
+    if (message.isDeletedForEveryone) {
+        return {
+            status: 400,
+            message: "Message has already been deleted for everyone",
+        };
+    }
+
+    const attachment = message.attachment
+        ? {
+            publicId: message.attachment.publicId,
+            resourceType: message.attachment.resourceType,
+        }
+        : null;
+
+    message.isDeletedForEveryone = true;
+    message.deletedAt = new Date();
+    message.content = "";
+    message.messageType = "text";
+    message.attachment = null;
+
+    await message.save();
+
+   return {
+    messageId: message._id.toString(),
+    chatId: message.chat.toString(),
+    participants: chatResult.chat.participants.map(
+        participant => participant.toString()
+    ),
+    attachment,
+};
+};
+
+
 module.exports = {
     getChatMessages,
     createChatMessage,
-    markChatMessagesAsRead
+    markChatMessagesAsRead,
+    deleteMessageForUser,
+    deleteMessageForEveryone,
 };
