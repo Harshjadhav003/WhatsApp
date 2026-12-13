@@ -2,11 +2,16 @@ const {
     getChatMessages,
     createChatMessage,
     markChatMessagesAsRead,
+    deleteMessageForUser,
+    deleteMessageForEveryone,
 } = require("../services/message.service");
 const {
     uploadChatAttachment,
 } = require("../services/attachment.service");
 
+const {
+    deleteUploadedFile,
+} = require("../services/file-upload.service");
 // Fetch messages
 
 // Fetch messages with cursor-based pagination
@@ -226,9 +231,120 @@ const markMessagesAsRead = async (req, res) => {
     }
 };
 
+
+const deleteForMe = async (req, res) => {
+    try {
+        const { messageId } = req.params;
+        const userId = req.user.userId;
+
+        const result = await deleteMessageForUser(
+            messageId,
+            userId
+        );
+
+        if (result.status) {
+            return res.status(result.status).json({
+                success: false,
+                message: result.message,
+            });
+        }
+
+        const io = req.app.get("io");
+
+        if (io) {
+            io.to(userId).emit("messageDeleted", {
+                messageId: result.messageId,
+                chatId: result.chatId,
+                mode: "forMe",
+                deletedBy: userId,
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Message deleted for you",
+            data: result,
+        });
+    } catch (error) {
+        console.error("Delete message for me error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+        });
+    }
+};
+
+
+const deleteForEveryone = async (req, res) => {
+    try {
+        const { messageId } = req.params;
+        const userId = req.user.userId;
+
+        const result = await deleteMessageForEveryone(
+            messageId,
+            userId
+        );
+
+        if (result.status) {
+            return res.status(result.status).json({
+                success: false,
+                message: result.message,
+            });
+        }
+
+        // Clean up the Cloudinary attachment if one existed
+        if (result.attachment) {
+            try {
+                await deleteUploadedFile(
+                    result.attachment.publicId,
+                    result.attachment.resourceType
+                );
+            } catch (cleanupError) {
+                console.error(
+                    "Cloudinary deletion error:",
+                    cleanupError.message
+                );
+            }
+        }
+
+      const io = req.app.get("io");
+
+if (io) {
+    result.participants.forEach(participantId => {
+        io.to(participantId).emit("messageDeleted", {
+            messageId: result.messageId,
+            chatId: result.chatId,
+            mode: "forEveryone",
+            deletedBy: userId,
+        });
+    });
+}
+
+        return res.status(200).json({
+            success: true,
+            message: "Message deleted for everyone",
+            data: result,
+        });
+    } catch (error) {
+        console.error(
+            "Delete message for everyone error:",
+            error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+        });
+    }
+};
+
+
 module.exports = {
     getMessages,
     sendMessage,
     markMessagesAsRead,
     uploadAttachment,
+    deleteForMe,
+    deleteForEveryone,
 };
