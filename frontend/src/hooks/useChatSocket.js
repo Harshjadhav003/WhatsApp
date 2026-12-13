@@ -21,7 +21,6 @@ function useChatSocket({
   const currentUserIdRef = useRef(currentUserId);
   const loadChatsRef = useRef(loadChats);
 
-  // Update refs whenever the component renders.
   selectedIdRef.current = selectedId;
   currentUserIdRef.current = currentUserId;
   loadChatsRef.current = loadChats;
@@ -42,10 +41,10 @@ function useChatSocket({
         new Set([...previous, String(userId)])
       );
     });
-    
-socket.on("onlineUsers", (users) => {
-  setOnlineUsers(new Set(users.map(String)));
-});
+
+    socket.on("onlineUsers", (users) => {
+      setOnlineUsers(new Set(users.map(String)));
+    });
 
     socket.on("userOffline", ({ userId }) => {
       setOnlineUsers((previous) => {
@@ -55,6 +54,7 @@ socket.on("onlineUsers", (users) => {
       });
     });
 
+    // Handle incoming messages.
     socket.on("newMessage", (incoming) => {
       const incomingChatId =
         incoming.chat?._id || incoming.chat;
@@ -63,7 +63,8 @@ socket.on("onlineUsers", (users) => {
 
       setChats((previous) => {
         const exists = previous.some(
-          (chat) => String(chat._id) === String(incomingChatId)
+          (chat) =>
+            String(chat._id) === String(incomingChatId)
         );
 
         if (!exists) {
@@ -85,13 +86,16 @@ socket.on("onlineUsers", (users) => {
       });
 
       if (
-        String(incomingChatId) === String(selectedIdRef.current)
+        String(incomingChatId) ===
+        String(selectedIdRef.current)
       ) {
         setMessages((previous) => {
           const incomingId = String(incoming._id);
 
           if (
-            previous.some((item) => String(item._id) === incomingId)
+            previous.some(
+              (item) => String(item._id) === incomingId
+            )
           ) {
             return previous;
           }
@@ -101,31 +105,91 @@ socket.on("onlineUsers", (users) => {
 
         api
           .patch(`/message/${incomingChatId}/read`)
-          .catch((err) => console.error("Read receipt failed:", err));
+          .catch((err) =>
+            console.error("Read receipt failed:", err)
+          );
       }
     });
 
+    // Handle read receipts.
     socket.on("messagesRead", ({ chatId, messageIds }) => {
-      if (String(chatId) !== String(selectedIdRef.current)) return;
+      if (
+        String(chatId) !== String(selectedIdRef.current)
+      ) {
+        return;
+      }
 
-      const readIds = new Set((messageIds || []).map(String));
+      const readIds = new Set(
+        (messageIds || []).map(String)
+      );
 
       setMessages((previous) =>
         previous.map((item) =>
           readIds.has(String(item._id))
             ? {
                 ...item,
-                readBy: [...(item.readBy || []), currentUserIdRef.current],
+                readBy: [
+                  ...(item.readBy || []),
+                  currentUserIdRef.current,
+                ],
               }
             : item
         )
       );
     });
 
+    // Handle message deletion.
+    socket.on(
+      "messageDeleted",
+      ({ messageId, chatId, mode }) => {
+        // Refresh sidebar data for both deletion modes.
+        // This also works when the deleted chat isn't open.
+        loadChatsRef.current();
+
+        // Only update messages when this chat is open.
+        if (
+          String(chatId) !== String(selectedIdRef.current)
+        ) {
+          return;
+        }
+
+        setMessages((previous) => {
+          if (mode === "forMe") {
+            return previous.filter(
+              (item) =>
+                String(item._id) !== String(messageId)
+            );
+          }
+
+          if (mode === "forEveryone") {
+            return previous.map((item) =>
+              String(item._id) === String(messageId)
+                ? {
+                    ...item,
+                    content: "",
+                    messageType: "text",
+                    attachment: null,
+                    isDeletedForEveryone: true,
+                    deletedAt: new Date().toISOString(),
+                  }
+                : item
+            );
+          }
+
+          return previous;
+        });
+      }
+    );
+
     return () => {
       socket.disconnect();
     };
-  }, [token, setChats, setMessages, setOnlineUsers]);
+  }, [
+    token,
+    setChats,
+    setMessages,
+    setOnlineUsers,
+  ]);
 }
 
-export default useChatSocket; ``  
+export default useChatSocket;
