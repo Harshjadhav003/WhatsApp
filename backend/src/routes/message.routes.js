@@ -1,7 +1,5 @@
-
 const express = require("express");
 const multer = require("multer");
-
 const upload = require("../middlewares/upload.middleware");
 const authMiddleware = require("../middlewares/auth.middleware");
 
@@ -48,9 +46,7 @@ router.patch("/:chatId/read", authMiddleware, markMessagesAsRead);
 router.delete("/:messageId", authMiddleware, deleteForMe);
 
 router.delete(
-    "/:messageId/everyone",
-    authMiddleware,
-    deleteForEveryone
+    "/:messageId/everyone",authMiddleware,deleteForEveryone
 );
 
 // Attachment upload route
