@@ -19,6 +19,7 @@ The project focuses on understanding **WHY a feature is needed, HOW it works int
 - cookie-parser
 - CORS
 - AWS EC2
+- AWS Amplify
 - Nginx
 
 ## Implemented Features
@@ -177,23 +178,50 @@ The backend runs on the configured port (default: `5000`).
 
 ## Deployment Status
 
+The application has been deployed using AWS cloud infrastructure.
+
 ### Backend — AWS EC2
 
-The backend has been deployed to an AWS EC2 instance.
+The backend is deployed on an AWS EC2 instance running Amazon Linux.
 
 Infrastructure and deployment work includes:
 
-- AWS EC2 instance setup
-- Amazon Linux server configuration
-- Backend deployment
+- EC2 instance provisioning and configuration
+- Node.js backend deployment
 - Nginx reverse proxy configuration
-- HTTP request forwarding to the Express server
-- Environment configuration on the server
-- Backend health-check testing
+- PM2 process management
+- HTTPS configuration using Certbot
+- Environment variable configuration
+- MongoDB Atlas connectivity
+- Production API health checks
 
-### Frontend — In Progress
+Production backend:
 
-Frontend deployment and complete application integration with the deployed backend are still in progress.
+https://whatsappx.ddns.net
+
+### Frontend — AWS Amplify
+
+The React frontend is deployed using AWS Amplify.
+
+Deployment setup includes:
+
+- GitHub repository integration
+- Automated builds and deployments
+- Vite production build configuration
+- Frontend environment variable configuration
+- Integration with the deployed backend API
+- Production hosting through AWS Amplify
+
+Production frontend:
+
+https://whatsapp-tkx0ec.amplify.app
+
+### Supporting Services
+
+- MongoDB Atlas — database hosting
+- Cloudinary — attachment and media storage
+- AWS EC2 — backend hosting
+- AWS Amplify — frontend hosting
 
 ## Testing
 
@@ -224,8 +252,6 @@ Potential future improvements:
 - Rate limiting and structured logging
 - Automated unit and integration tests
 - Docker and Docker Compose improvements
-- Frontend deployment on AWS
-- Complete production deployment
 - Production monitoring and error tracking
 
 ## Learning Goals
