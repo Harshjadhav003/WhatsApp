@@ -4,100 +4,115 @@ const userSchema = new mongoose.Schema(
     {
         name: {
             type: String,
-            required: true, 
-            trim: true
+            required: true,
+            trim: true,
         },
+
         email: {
             type: String,
-            required: true, 
+            required: true,
             unique: true,
             lowercase: true,
-            trim: true
+            trim: true,
         },
-                emailVerified: {
+
+        emailVerified: {
             type: Boolean,
-            default: false
+            default: false,
         },
+
         emailVerificationTokenHash: {
             type: String,
-            default: undefined
+            default: undefined,
         },
+
         emailVerificationExpiresAt: {
             type: Date,
-            default: undefined
+            default: undefined,
         },
+
         pendingPhoneNumber: {
-    type: String,
-    trim: true,
-    default: undefined
-},
-                phoneNumber: {
+            type: String,
+            trim: true,
+            default: undefined,
+        },
+
+        phoneNumber: {
             type: String,
             trim: true,
             sparse: true,
-            unique: true
+            unique: true,
         },
+
         phoneVerified: {
             type: Boolean,
-            default: false
+            default: false,
         },
+
         phoneOtpHash: {
             type: String,
-            default: undefined
+            default: undefined,
         },
+
         phoneOtpExpiresAt: {
             type: Date,
-            default: undefined
+            default: undefined,
         },
+
         phoneOtpAttempts: {
             type: Number,
-            default: 0
+            default: 0,
         },
+
         phoneOtpLastSentAt: {
             type: Date,
-            default: undefined
+            default: undefined,
         },
+
         phoneLoginOtpHash: {
-    type: String,
-    default: undefined
-},
-phoneLoginOtpExpiresAt: {
-    type: Date,
-    default: undefined
-},
-phoneLoginOtpAttempts: {
-    type: Number,
-    default: 0
-},
-phoneLoginOtpLastSentAt: {
-    type: Date,
-    default: undefined
-},
+            type: String,
+            default: undefined,
+        },
+
+        phoneLoginOtpExpiresAt: {
+            type: Date,
+            default: undefined,
+        },
+
+        phoneLoginOtpAttempts: {
+            type: Number,
+            default: 0,
+        },
+
+        phoneLoginOtpLastSentAt: {
+            type: Date,
+            default: undefined,
+        },
+
         password: {
             type: String,
             required: true,
-            minlength: 6
         },
+
         profilePic: {
-            type: String, // Fixed: changed "Image" to "String" (for URLs/base64 strings)
-            default: ""
+            type: String,
+            default: "",
         },
+
         about: {
             type: String,
-            default: "Hey there! I am using WhatsApp."
+            default: "Hey there! I am using WhatsApp.",
         },
-        isonline: {
-            type: Boolean,
-            default: false
-        },
+
         lastSeen: {
-            type: Date
-        }
+            type: Date,
+        },
     },
     {
-        timestamps: true
+        timestamps: true,
     }
 );
 
 const User = mongoose.model("User", userSchema);
+
 module.exports = User;
