@@ -8,11 +8,23 @@ const messageRoutes = require("./src/routes/message.routes");
 
 const app = express();
 
-// Middleware
+
+// Allowed frontend origins
+const allowedOrigins = [
+    "http://localhost:5173",
+    "https://whatsapp-tkx0ec.amplify.app",
+    "https://d2sdc6rw19dxu4.cloudfront.net"
+];
+
+// CORS middleware
 app.use(cors({
-    origin: "http://localhost:5173"
+    origin: allowedOrigins,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"]
 }));
+
 app.use(express.json());
+
 
 // Routes
 app.use("/api/auth", authRoutes);
