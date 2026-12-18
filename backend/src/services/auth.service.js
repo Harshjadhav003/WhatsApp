@@ -1,9 +1,22 @@
+
 const User = require("../models/user.model");
 const { generateToken } = require("../utils/token.utils");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const { sendVerificationEmail } = require("./email.service");
 
+// Generate a verification URL for the current frontend environment.
+const buildVerificationUrl = (token, email) => {
+    const frontendUrl =
+        process.env.FRONTEND_URL || "http://localhost:5173";
+
+    return (
+        `${frontendUrl}/verify-email?token=${token}` +
+        `&email=${encodeURIComponent(email)}`
+    );
+};
+
+// Register a new user.
 const registerUser = async ({ name, email, password }) => {
     const normalizedEmail =
         typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -11,7 +24,7 @@ const registerUser = async ({ name, email, password }) => {
     const normalizedName =
         typeof name === "string" ? name.trim() : "";
 
-    // Validate input
+    // Validate input.
     if (!normalizedName || !normalizedEmail || !password) {
         return { status: 400, message: "All fields are required" };
     }
@@ -30,17 +43,22 @@ const registerUser = async ({ name, email, password }) => {
         };
     }
 
-    // Check existing account
-    const existingUser = await User.findOne({ email: normalizedEmail });
+    // Check whether the account already exists.
+    const existingUser = await User.findOne({
+        email: normalizedEmail,
+    });
 
     if (existingUser) {
-        return { status: 409, message: "User already exists" };
+        return {
+            status: 409,
+            message: "User already exists",
+        };
     }
 
-    // Hash password
+    // Hash password.
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Generate verification token
+    // Generate a secure verification token.
     const verificationToken = crypto.randomBytes(32).toString("hex");
 
     const verificationTokenHash = crypto
@@ -48,9 +66,11 @@ const registerUser = async ({ name, email, password }) => {
         .update(verificationToken)
         .digest("hex");
 
-    const verificationExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+    const verificationExpiresAt = new Date(
+        Date.now() + 30 * 60 * 1000
+    );
 
-    // Create unverified account
+    // Create an unverified account.
     const user = await User.create({
         name: normalizedName,
         email: normalizedEmail,
@@ -60,30 +80,23 @@ const registerUser = async ({ name, email, password }) => {
         emailVerificationExpiresAt: verificationExpiresAt,
     });
 
-    // Build verification link
-    const frontendUrl =
-        process.env.FRONTEND_URL || "http://localhost:5173";
+    // Build verification URL.
+    const verificationUrl = buildVerificationUrl(
+        verificationToken,
+        normalizedEmail
+    );
 
-    const verificationUrl =
-        `${frontendUrl}/verify-email?token=${verificationToken}` +
-        `&email=${encodeURIComponent(normalizedEmail)}`;
-
-    // Send or log verification link
-    if (process.env.NODE_ENV === "development") {
-        console.log("\n--- LOCAL EMAIL VERIFICATION LINK ---");
-        console.log(verificationUrl);
-        console.log("-------------------------------------\n");
-    } else {
-        try {
-            await sendVerificationEmail({
-                to: normalizedEmail,
-                name: normalizedName,
-                verificationUrl,
-            });
-        } catch (emailError) {
-            await user.deleteOne();
-            throw emailError;
-        }
+    // Send verification email in both development and production.
+    try {
+        await sendVerificationEmail({
+            to: normalizedEmail,
+            name: normalizedName,
+            verificationUrl,
+        });
+    } catch (emailError) {
+        // Remove account if email delivery fails.
+        await user.deleteOne();
+        throw emailError;
     }
 
     return {
@@ -96,6 +109,7 @@ const registerUser = async ({ name, email, password }) => {
     };
 };
 
+// Verify user's email address.
 const verifyEmailUser = async ({ token, email }) => {
     const normalizedEmail =
         typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -125,6 +139,7 @@ const verifyEmailUser = async ({ token, email }) => {
         };
     }
 
+    // Mark email as verified.
     user.emailVerified = true;
     user.emailVerificationTokenHash = undefined;
     user.emailVerificationExpiresAt = undefined;
@@ -133,6 +148,8 @@ const verifyEmailUser = async ({ token, email }) => {
 
     return { success: true };
 };
+
+// Resend verification email.
 const resendVerificationEmailUser = async (rawEmail) => {
     const email =
         typeof rawEmail === "string"
@@ -146,6 +163,7 @@ const resendVerificationEmailUser = async (rawEmail) => {
         };
     }
 
+    // Generic response prevents account enumeration.
     const genericResponse = {
         success: true,
         message:
@@ -154,11 +172,11 @@ const resendVerificationEmailUser = async (rawEmail) => {
 
     const user = await User.findOne({ email });
 
-    // Avoid revealing whether an account exists or is already verified.
     if (!user || user.emailVerified === true) {
         return genericResponse;
     }
 
+    // Generate a new verification token.
     const verificationToken = crypto.randomBytes(32).toString("hex");
 
     const verificationTokenHash = crypto
@@ -166,34 +184,44 @@ const resendVerificationEmailUser = async (rawEmail) => {
         .update(verificationToken)
         .digest("hex");
 
-    user.emailVerificationTokenHash = verificationTokenHash;
-    user.emailVerificationExpiresAt = new Date(
+    const verificationExpiresAt = new Date(
         Date.now() + 30 * 60 * 1000
     );
 
+    // Preserve previous token state in case email delivery fails.
+    const previousTokenHash = user.emailVerificationTokenHash;
+    const previousExpiresAt = user.emailVerificationExpiresAt;
+
+    user.emailVerificationTokenHash = verificationTokenHash;
+    user.emailVerificationExpiresAt = verificationExpiresAt;
+
     await user.save();
 
-    const frontendUrl =
-        process.env.FRONTEND_URL || "http://localhost:5173";
+    const verificationUrl = buildVerificationUrl(
+        verificationToken,
+        email
+    );
 
-    const verificationUrl =
-        `${frontendUrl}/verify-email?token=${verificationToken}` +
-        `&email=${encodeURIComponent(email)}`;
-
-    if (process.env.NODE_ENV === "development") {
-        console.log("\n--- LOCAL EMAIL VERIFICATION LINK ---");
-        console.log(verificationUrl);
-        console.log("-------------------------------------\n");
-    } else {
+    try {
         await sendVerificationEmail({
             to: email,
             name: user.name,
             verificationUrl,
         });
+    } catch (emailError) {
+        // Restore previous token if delivery fails.
+        user.emailVerificationTokenHash = previousTokenHash;
+        user.emailVerificationExpiresAt = previousExpiresAt;
+
+        await user.save();
+
+        throw emailError;
     }
 
     return genericResponse;
 };
+
+// Login user.
 const loginUser = async ({ email, password }) => {
     const normalizedEmail =
         typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -212,7 +240,9 @@ const loginUser = async ({ email, password }) => {
         };
     }
 
-    const user = await User.findOne({ email: normalizedEmail });
+    const user = await User.findOne({
+        email: normalizedEmail,
+    });
 
     if (!user) {
         return {
@@ -244,6 +274,8 @@ const loginUser = async ({ email, password }) => {
 
     return { token };
 };
+
+// Get current user profile.
 const getCurrentUserProfile = async (userId) => {
     return await User.findById(userId).select(
         "name email emailVerified phoneNumber phoneVerified"
