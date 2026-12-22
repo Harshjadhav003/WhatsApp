@@ -12,6 +12,7 @@ const app = express();
 // Allowed frontend origins
 const allowedOrigins = [
     "http://localhost:5173",
+    "http://10.213.147.53:5173",
     "https://whatsapp-tkx0ec.amplify.app",
     "https://d2sdc6rw19dxu4.cloudfront.net"
 ];
