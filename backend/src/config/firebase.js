@@ -1,15 +1,14 @@
-const admin = require("firebase-admin");
 
-if (!admin.apps.length) {
+const { initializeApp, getApps, applicationDefault, cert } = require("firebase-admin/app");
+
+if (getApps().length === 0) {
     const credential = process.env.GOOGLE_APPLICATION_CREDENTIALS
-        ? admin.credential.applicationDefault()
-        : admin.credential.cert(
-              require("../../serviceAccountKey.json")
-          );
+        ? applicationDefault()
+        : cert(require("../../serviceAccountKey.json"));
 
-    admin.initializeApp({
+    initializeApp({
         credential,
     });
 }
 
-module.exports = admin;
+module.exports = require("firebase-admin/app").getApp();

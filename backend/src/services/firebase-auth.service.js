@@ -1,9 +1,10 @@
-const admin = require("../config/firebase");
+const { getAuth } = require("firebase-admin/auth");
+const app = require("../config/firebase");
 const User = require("../models/user.model");
 const { normalizePhoneNumber } = require("../utils/phone.utils");
 
 const authenticateFirebasePhone = async (idToken) => {
-    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    const decodedToken = await getAuth(app).verifyIdToken(idToken);
 
     const phoneNumber = normalizePhoneNumber(decodedToken.phone_number);
 

@@ -1,5 +1,5 @@
 
-const FileType = require("file-type");
+const path = require("path");
 
 const allowedTypes = {
     "image/jpeg": [".jpg", ".jpeg"],
@@ -16,7 +16,7 @@ const validateUploadedFile = async (file) => {
         return { valid: false, message: "No file uploaded" };
     }
 
-    const extension = require("path")
+    const extension = path
         .extname(file.originalname)
         .toLowerCase();
 
@@ -46,7 +46,9 @@ const validateUploadedFile = async (file) => {
         return { valid: true };
     }
 
-    const detected = await FileType.fromBuffer(file.buffer);
+    // file-type v22 is ESM; dynamically import inside async function.
+    const { fileTypeFromBuffer } = await import("file-type");
+    const detected = await fileTypeFromBuffer(file.buffer);
 
     if (file.mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
         const isZip = detected?.mime === "application/zip";

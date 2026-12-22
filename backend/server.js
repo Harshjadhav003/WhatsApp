@@ -11,7 +11,11 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
     cors: {
-        origin: "*",
+        origin: [
+            "http://localhost:5173",
+            "https://whatsapp-tkx0ec.amplify.app",
+            "https://d2sdc6rw19dxu4.cloudfront.net",
+        ],
     },
 });
 
