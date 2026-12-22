@@ -1,3 +1,7 @@
 .env
 .env.*
 !.env.example
+# AWS private keys
+*.pem
+# Firebase service account credentials
+**/serviceAccountKey.json
