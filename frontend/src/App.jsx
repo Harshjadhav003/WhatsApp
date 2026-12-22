@@ -308,4 +308,4 @@ function ChatApp() {
   );
 }
 
-export default ChatApp;
+export default App;
