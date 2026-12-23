@@ -1,0 +1,74 @@
+
+node_modules
+.env
+.env.*
+!.env.example
+
+.git
+.gitignore
+
+*.log
+npm-debug.log*
+
+serviceAccountKey.json
+*firebase-adminsdk*.json
+firebase-service-account.json
+
+coverage
+```
+
+Save it.
+
+**Why is this important?**
+
+Your Firebase credentials and environment files must remain outside the Docker image. This is especially important because Docker images may be pushed to Docker Hub or another registry.
+
+### 3.3 Verify files
+
+Run:
+
+```cmd
+type backend\Dockerfile
+```
+
+```cmd
+type backend\.dockerignore
+```
+
+Then:
+
+```cmd
+git status --short
+```
+
+Expected:
+
+```text
+?? backend/Dockerfile
+?? backend/.dockerignore
+```
+
+<box border radius="lg" padding={3} gap={2}>
+  <row align="center" justify="between">
+    **Backend Docker configuration**
+    <badge color="success">Created</badge>
+  </row>
+  - [x] Dockerfile instructions designed
+  - [x] Production dependency installation
+  - [x] Non-root container user
+  - [x] Firebase credentials excluded
+  - [ ] Build Docker image
+  - [ ] Run backend container
+</box>
+
+**Stop here and send me the output.**
+
+Next we'll build your first actual Docker image:
+
+```cmd
+docker build -t whatsapp-backend:1.0 ./backend
+```
+
+Then we'll inspect the image and run it with the correct environment configuration.
+
+Aapan production deployment la ajun touch karnaar nahi. First local Docker success! 🚀
