@@ -498,7 +498,9 @@ The production deployment has been tested for:
 
 ---
 
-## CI/CD — GitHub Actions
+### GitHub Actions CI/CD
+
+![GitHub Actions CI/CD](docs/images/CICD.png)
 
 GitHub Actions is used to automate parts of the application deployment workflow.
 
