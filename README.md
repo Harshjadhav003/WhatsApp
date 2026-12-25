@@ -1,13 +1,22 @@
 # WhatsApp — Real-Time Messaging Application
 
-A backend-focused WhatsApp clone built to understand real-world backend engineering concepts, including REST API design, authentication, database modeling, file uploads, cursor-based pagination, real-time communication, Docker containerization, and cloud deployment.
+A backend-focused WhatsApp clone built to explore real-world backend engineering, system design, real-time communication, containerization, and cloud deployment.
 
-The project focuses on understanding **WHY a feature is needed, HOW it works internally, and HOW to implement it using maintainable code.**
+This project focuses on understanding **WHY a feature is needed, HOW it works internally, and HOW to implement it using maintainable code.**
 
-## Live Application
+## Project Highlights
 
-- **Frontend:** https://whatsappx.ddns.net
-- **Backend API:** https://whatsappx.ddns.net
+- REST API development using Node.js and Express.
+- JWT-based authentication and authorization.
+- Real-time messaging using Socket.IO.
+- MongoDB schema design and indexing.
+- Cursor-based message pagination.
+- File and document sharing using Cloudinary.
+- Firebase phone authentication.
+- Docker and Docker Compose containerization.
+- AWS cloud deployment.
+- GitHub Actions CI/CD automation.
+- Nginx reverse proxy and HTTPS configuration.
 
 ## Tech Stack
 
@@ -31,29 +40,57 @@ The project focuses on understanding **WHY a feature is needed, HOW it works int
 - Axios
 - Firebase Authentication
 
-### DevOps & Cloud
+### Cloud & DevOps
+- AWS EC2
+- Amazon S3
+- Amazon CloudFront
+- AWS IAM
 - Docker
 - Docker Compose
 - Docker Hub
-- AWS EC2
+- GitHub Actions
 - Amazon Linux 2023
 - Nginx
-- Let's Encrypt / Certbot
+- Let's Encrypt
+- Certbot
+
+### External Services
 - MongoDB Atlas
 - Cloudinary
+- Firebase
+
+---
+
+## Application Screenshots
+
+### Login Page
+
+![Login Page](docs/images/LoginPage.png)
+
+### Chat Interface
+
+![Chat Interface](docs/images/Chatinterface.png)
+
+### Application Overview
+
+![Application Interface](docs/images/Interface.png)
+
+---
 
 ## Implemented Features
 
 ### 1. Authentication and Authorization
+
 - User registration and login.
 - Password hashing and verification using bcryptjs.
 - JWT-based authentication.
 - Protected API routes using authentication middleware.
 - Authenticated Socket.IO connections.
-- Email verification using Nodemailer and Gmail SMTP.
 - Firebase phone authentication with server-side token verification.
+- Email verification workflow using Nodemailer and Gmail SMTP — currently undergoing further improvements.
 
 ### 2. Chats and Messaging
+
 - Create and retrieve one-to-one conversations.
 - Send and persist messages in MongoDB.
 - Track the latest message in a chat.
@@ -63,6 +100,7 @@ The project focuses on understanding **WHY a feature is needed, HOW it works int
 - Delete chats for the current user.
 
 ### 3. Real-Time Communication
+
 - JWT-authenticated Socket.IO connections.
 - Personal user rooms for event delivery.
 - Real-time `newMessage` events.
@@ -74,6 +112,7 @@ The project focuses on understanding **WHY a feature is needed, HOW it works int
 - Real-time message deletion synchronization using `messageDeleted`.
 
 ### 4. File and Media Sharing
+
 - Image and document sharing.
 - Cloudinary integration for media storage.
 - File upload handling through Multer.
@@ -84,6 +123,7 @@ The project focuses on understanding **WHY a feature is needed, HOW it works int
 - Cloudinary asset cleanup when messages are deleted for everyone.
 
 ### 5. Message Pagination
+
 - Cursor-based message pagination.
 - Load the latest 30 messages when opening a conversation.
 - Load older messages when scrolling upward.
@@ -93,6 +133,7 @@ The project focuses on understanding **WHY a feature is needed, HOW it works int
 - Compound MongoDB index for efficient message retrieval.
 
 ### 6. Message Deletion
+
 - Delete messages for the current user.
 - Delete messages for everyone with sender-only authorization.
 - Soft deletion using `deletedFor` and `isDeletedForEveryone` metadata.
@@ -103,41 +144,44 @@ The project focuses on understanding **WHY a feature is needed, HOW it works int
 - Best-effort Cloudinary cleanup for globally deleted attachments.
 
 ### 7. Chat User Experience
+
 - Automatically scroll to the latest message when appropriate.
 - Preserve reading position when older messages are loaded.
 - Display a new-message indicator when messages arrive while reading older messages.
 - Show the number of unread-in-view new messages.
 - Jump to the latest messages using the new-message indicator.
 
+---
+
 ## System Architecture
 
 The application uses separate Docker containers for the frontend and backend.
 
 ```text
-                    Users / Browsers
-                           |
-                           | HTTPS
-                           |
-                    AWS EC2 Instance
-                           |
-                    Host Nginx + SSL
-                           |
-                           v
-                 Docker Frontend Container
+                  Users / Browsers
+                         |
+                       HTTPS
+                         |
+                  AWS EC2 Instance
+                         |
+                  Host Nginx + SSL
+                         |
+                         v
+               Docker Frontend Container
                     Nginx + React
-                           |
+                         |
                   /api and /socket.io
-                           |
-                           v
-                 Docker Backend Container
-                  Node.js + Express
-                     + Socket.IO
-                           |
-             +-------------+-------------+
-             |             |             |
-             v             v             v
-        MongoDB Atlas   Cloudinary   Firebase
-         Database      File Storage  Phone Auth
+                         |
+                         v
+               Docker Backend Container
+                 Node.js + Express
+                    + Socket.IO
+                         |
+            +------------+------------+
+            |            |            |
+            v            v            v
+       MongoDB Atlas  Cloudinary   Firebase
+        Database     File Storage  Phone Auth
 ```
 
 ### Docker Architecture
@@ -161,10 +205,12 @@ The application uses separate Docker containers for the frontend and backend.
 6. Socket.IO requests are proxied to the backend container.
 7. The backend communicates with MongoDB Atlas, Cloudinary, and Firebase.
 
+---
+
 ## Project Structure
 
 ```text
-whatsapp/
+WhatsApp/
 │
 ├── backend/
 │   ├── src/
@@ -191,11 +237,29 @@ whatsapp/
 │   ├── nginx.conf
 │   └── .dockerignore
 │
+├── docs/
+│   └── images/
+│       ├── LoginPage.png
+│       ├── Chatinterface.png
+│       ├── Interface.png
+│       ├── EC2.png
+│       ├── S3.png
+│       ├── CloudFront.png
+│       ├── IAM.png
+│       ├── Amplify.png
+│       └── DockerHub.png
+│
+├── .github/
+│   └── workflows/
+│       └── ci-cd.yml
+│
 ├── docker-compose.yml
 └── README.md
 ```
 
 *Note: The structure highlights the main application and deployment files. Additional modules and configuration files may exist.*
+
+---
 
 ## Getting Started — Local Development
 
@@ -262,6 +326,8 @@ npm run dev
 ```
 
 Use the Vite development URL displayed in the terminal.
+
+---
 
 ## Docker Setup
 
@@ -334,40 +400,78 @@ docker pull harshjadhav003/whatsapp-frontend:1.0
 ### Containerization Approach
 
 **Backend Dockerfile**
+
 - Uses a Node.js Alpine base image.
 - Installs production dependencies.
 - Runs the application using a non-root user.
 - Exposes the backend port internally.
 
 **Frontend Dockerfile**
+
 - Uses a multi-stage Docker build.
 - Builds the React application using Node.js.
 - Serves static production assets using Nginx.
 - Uses Nginx reverse proxy rules for API and Socket.IO communication.
 
 **Docker Compose**
+
 - Manages frontend and backend services.
 - Configures environment variables.
 - Connects services through an internal Docker network.
 - Uses restart policies for container recovery.
 
-## Production Deployment — AWS EC2
+---
 
-The application is deployed on an AWS EC2 instance running Amazon Linux 2023.
+## Production Deployment — AWS & Docker
 
-### Infrastructure
+The application has been deployed using AWS infrastructure and Docker-based containerization.
 
-| Service | Purpose |
+### AWS Services
+
+| AWS Service | Implementation |
 |---|---|
-| AWS EC2 | Hosts the Dockerized application |
-| Docker Engine | Runs application containers |
-| Docker Compose | Orchestrates containers |
-| Docker Hub | Stores application images |
-| Host Nginx | Reverse proxy and HTTPS termination |
-| Let's Encrypt | SSL certificates |
-| MongoDB Atlas | Database hosting |
-| Cloudinary | Media storage |
-| Firebase | Phone authentication |
+| Amazon EC2 | Hosts the Dockerized application |
+| Amazon S3 | Static frontend asset storage |
+| Amazon CloudFront | Content delivery for frontend assets |
+| AWS IAM | Identity and access management for AWS resources |
+
+### AWS Infrastructure Screenshots
+
+#### 1. Amazon EC2
+
+![AWS EC2](docs/images/EC2.png)
+
+EC2 provides the cloud compute environment used for backend and container deployment.
+
+#### 2. Amazon S3
+
+![Amazon S3](docs/images/S3.png)
+
+S3 provides object storage for static frontend assets.
+
+#### 3. Amazon CloudFront
+
+![Amazon CloudFront](docs/images/CloudFront.png)
+
+CloudFront provides content delivery for frontend assets.
+
+#### 4. AWS IAM
+
+![AWS IAM](docs/images/IAM.png)
+
+IAM manages permissions and access to AWS resources.
+
+### Docker Hub
+
+![Docker Hub](docs/images/DockerHub.png)
+
+Docker Hub stores the published frontend and backend container images.
+
+### Additional AWS Exploration
+
+![AWS Amplify](docs/images/Amplify.png)
+
+AWS Amplify was also explored during frontend deployment experimentation. It is not listed as a core production dependency.
 
 ### Production Deployment Flow
 
@@ -381,10 +485,6 @@ The application is deployed on an AWS EC2 instance running Amazon Linux 2023.
 8. Configure host Nginx to forward HTTPS traffic to the Docker frontend.
 9. Verify backend API, authentication, messaging, and uploads.
 
-### Production URL
-
-**Application:** https://whatsappx.ddns.net
-
 ### Deployment Reliability
 
 The production deployment has been tested for:
@@ -396,6 +496,24 @@ The production deployment has been tested for:
 - HTTPS availability after reboot.
 - Successful frontend and backend container startup.
 
+---
+
+## CI/CD — GitHub Actions
+
+GitHub Actions is used to automate parts of the application deployment workflow.
+
+The deployment workflow focuses on:
+
+- Automated workflow execution on repository changes.
+- Building and publishing Docker images.
+- Secure AWS deployment access.
+- Remote deployment execution.
+- Updating application containers on the EC2 instance.
+
+The deployment setup uses AWS permissions and remote execution mechanisms rather than relying on manually copying application files to the server for every deployment.
+
+---
+
 ## Security Considerations
 
 - Environment files are excluded from Docker build contexts.
@@ -406,8 +524,11 @@ The production deployment has been tested for:
 - Protected API routes require authentication.
 - Socket.IO connections use JWT authentication.
 - File uploads undergo type and size validation.
+- AWS access is managed through IAM permissions.
 
 **Never commit `.env` files, Firebase service account JSON files, private keys, or other credentials to GitHub or Docker Hub.**
+
+---
 
 ## Testing
 
@@ -416,7 +537,6 @@ The application has been tested using multiple authenticated accounts and browse
 | Test | Result |
 |---|---|
 | User registration and login | Passed |
-| Email verification | Passed |
 | Firebase phone authentication | Passed |
 | Two-way real-time messaging | Passed |
 | Online/offline presence | Passed |
@@ -427,11 +547,15 @@ The application has been tested using multiple authenticated accounts and browse
 | Message deletion synchronization | Passed |
 | Docker production deployment | Passed |
 | EC2 reboot recovery | Passed |
+| Email verification workflow | Under improvement |
+
+---
 
 ## Roadmap
 
 Potential future improvements:
 
+- Complete and polish the email verification workflow.
 - Typing indicators.
 - Reliable message delivery and acknowledgment.
 - Duplicate-message prevention and retry handling.
@@ -439,8 +563,9 @@ Potential future improvements:
 - Rate limiting and structured logging.
 - Automated unit and integration testing.
 - Docker health checks and monitoring.
-- CI/CD automation using GitHub Actions.
 - Production metrics and error tracking.
+
+---
 
 ## Learning Goals
 
@@ -459,14 +584,21 @@ Key learning areas:
 - Error handling and validation.
 - Docker images and containerization.
 - Docker Compose orchestration.
+- GitHub Actions CI/CD.
 - Nginx reverse proxy configuration.
-- Cloud infrastructure and deployment.
+- AWS infrastructure and deployment.
 - Production troubleshooting and reliability.
+
+---
 
 ## Author
 
 **Harsh Jadhav**
 
+Computer Engineering Student | Backend-Focused Developer | Cloud & DevOps Enthusiast
+
 Learning backend engineering one concept at a time — **WHY before HOW.**
 
-GitHub: https://github.com/Harshjadhav003
+- GitHub: https://github.com/Harshjadhav003
+- LinkedIn: https://www.linkedin.com/in/harsh-jadhav-dev/
+
